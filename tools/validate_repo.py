@@ -56,7 +56,7 @@ missing = need - set(agents)
 if missing: err(f"missing agents: {sorted(missing)}")
 
 # 7. Leftover host-specific references in skill bodies (warnings, triaged in docs)
-patterns = [r"cursor-team-kit", r"/loop", r"subagent_type", r"generalPurpose", r"~/.cursor", r"\.mdc", r"Bun", r"bun", r"mise"]
+patterns = [r"cursor-team-kit", r"/loop\b", r"subagent_type", r"generalPurpose", r"~/.cursor", r"\.mdc\b", r"\bBun\b", r"\bbun\b", r"\bmise\b"]
 leftovers = {}
 for sk in sorted((REPO / "skills").rglob("*.md")):
     text = sk.read_text(encoding="utf-8")

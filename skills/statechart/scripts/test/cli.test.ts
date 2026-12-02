@@ -1173,7 +1173,12 @@ for (const [what, make, words] of [
   ],
   [
     "a broken link",
-    (out) => fs.symlinkSync(path.join(path.dirname(out), "gone"), out),
+    (out) =>
+      fs.symlinkSync(
+        path.join(path.dirname(out), "gone"),
+        out,
+        process.platform === "win32" ? "junction" : undefined,
+      ),
     /cannot be the output folder\. It is a broken link\./,
   ],
 ] satisfies [string, (out: string) => void, RegExp][]) {
