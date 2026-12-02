@@ -19,7 +19,7 @@ Work in a scratch folder outside the repo. Write a TLA+ spec and its config. The
 
 `scripts/statechart.ts` is TypeScript, so run it with a runtime that can execute TypeScript. `scripts/statechart` is a POSIX shell script that picks one. On native Windows, run `node --disable-warning=ExperimentalWarning <skill dir>/scripts/statechart.ts` with Node 22.18 to 22.x, or Node 23.6 or later.
 
-TLC and Java are explicit prerequisites — install them yourself (any JDK 17+ and the TLA+ tools jar). Nothing is auto-installed. Without Java/TLC the tool still parses and renders graphs but cannot run model checking; it fails closed with a clear message.
+TLC and Java are explicit prerequisites. Install them yourself (any JDK 17+ and the TLA+ tools jar). Nothing is auto-installed. If Java or TLC is missing, the command exits 2 and writes no output directory. It does not parse or render a graph in that case.
 
 ## Write the spec
 

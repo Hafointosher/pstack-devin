@@ -101,7 +101,7 @@ Ask for or confirm:
 - Issue tracker type, team, project, labels, and intake status
 - Tracker adapter skill or MCP actions
 - Optional routing map path
-- Required control skill name
+- Required verification skill name (`control.skill_name`)
 - Required user-facing feature-map path
 - Status emoji strings
 - Pull request URL format
@@ -110,7 +110,7 @@ Ask for or confirm:
 
 Use only model slugs shown as available in the user's Cursor model picker or supported model list. Do not guess a slug and do not carry over a private default.
 
-The source channel, triage identity, repository, tracker adapter, control skill, and feature map must be explicit. Fail setup if any required value stays ambiguous.
+The source channel, triage identity, repository, tracker adapter, verification skill, and feature map must be explicit. Fail setup if any required value stays ambiguous.
 
 Use pstack's `unslop` skill on the final automation names, descriptions, and prompt shims before saving them.
 

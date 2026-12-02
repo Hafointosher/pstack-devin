@@ -13,11 +13,11 @@ def adapt_poteto_mode():
     # Devin has no cursor-team-kit; degrade deslop/control-ui/control-cli explicitly.
     t = t.replace(
         "- Before commit → `/deslop` from the `cursor-team-kit` plugin. Before review → **no-comments**.",
-        "- Before review → **no-comments**. (`cursor-team-kit`'s `/deslop` is Cursor-only and not ported; review slop manually per **unslop**.)"
+        "- Before commit → an **unslop** pass over the diff. Before review → **no-comments**."
     )
     t = t.replace(
         "- Shipping UI / IDE / CLI → `control-ui` or `control-cli` from `cursor-team-kit`.",
-        "- Shipping UI / IDE / CLI → drive it with the best available tool (Devin browser/desktop tools, Playwright MCP, or the app's own CLI) and verify visually or behaviorally; `cursor-team-kit`'s `control-ui`/`control-cli` are Cursor-only."
+        "- Shipping UI / IDE / CLI → when the project has a verification skill, follow its launch, doctor, drive, evidence, and cleanup. **create-verification-skill** is how that skill gets written. Browser and desktop tools are not guaranteed on this host."
     )
     t = t.replace(
         "- PR status → the **Babysit** playbook, not Cursor's built-in babysit skill. Landing a green stack → the **Shipping** playbook.",
@@ -28,15 +28,15 @@ def adapt_poteto_mode():
     old_sub_end = t.index("## Writing the reply")
     devin_sub = """## Subagents
 
-**Use the `poteto-agent` custom subagent profile for any subagent you spawn directly inside a playbook step.** In Devin this means `run_subagent` with `profile: "poteto-agent"`. The chat that receives `/pstack-devin:poteto-mode` runs the playbook itself. Routed workflow skills (`interrogate`, `swarm`) choose their own profiles. Respect it.
+**Use the `pstack-devin:poteto-agent` profile for any subagent you spawn directly inside a playbook step.** In Devin this means `run_subagent` with `profile: "pstack-devin:poteto-agent"`. The chat that receives `/pstack-devin:poteto-mode` runs the playbook itself. Routed workflow skills (`interrogate`, `swarm`) choose their own profiles. Respect it.
 
 **Defaults for every spawn.** Background execution where supported, file pointers not inlined context, and an explicit model per role. The custom profiles ship pinned upstream default models; `/pstack-devin:setup-pstack` writes `.devin/rules/pstack-models.md` and can generate project-local `.devin/agents/` overrides whose per-role lines override the pinned defaults below and the role models in the routed skills (`arena`, `swarm`, `interrogate`). A role with no line keeps its default. A line of `inherit-parent` or `auto` means use the `subagent_general` profile (which inherits the parent model) for write-capable work, or a generated unpinned profile for read-only work. If the rule has no `# defaults: 3` line, an older setup wrote it. Keep honoring its lines, and tell the user once per session to rerun `/pstack-devin:setup-pstack`.
 
-- Code, prose, and judgment: `claude-opus-5-5-xhigh-fast` (profile `poteto-agent`).
-- Trivial mechanical edits: `claude-opus-5-5-high-fast` (profile `poteto-worker`).
-- Diverse review and design panels: one runner each on `claude-fable-5-2-high` (`poteto-runner-fable`), `claude-opus-5-5-high-fast` (`poteto-runner-opus`), and `gemini-4-neon-xhigh` (`poteto-runner-gemini`); reviewers use `poteto-reviewer-opus` / `poteto-reviewer-gemini` (read-only instructions).
+- Code, prose, and judgment: `claude-opus-5-5-xhigh-fast` (profile `pstack-devin:poteto-agent`).
+- Trivial mechanical edits: `claude-opus-5-5-high-fast` (profile `pstack-devin:poteto-worker`).
+- Diverse review and design panels: one runner each on `claude-fable-5-2-high` (`pstack-devin:poteto-runner-fable`), `claude-opus-5-5-high-fast` (`pstack-devin:poteto-runner-opus`), and `gemini-4-neon-xhigh` (`pstack-devin:poteto-runner-gemini`); reviewers use `pstack-devin:poteto-reviewer-opus` / `pstack-devin:poteto-reviewer-gemini` (project-read-only, scratch-write).
 
-Devin spawns subagents by profile, not by per-call model, so model routing is encoded in these profiles. Validate slugs with `devin models list --format json` before relying on them; a missing slug falls back to the generated project override, then the closest validated same-family slug, then `agent.subagent_model`, then `subagent_general`. Disclose every fallback.
+Devin spawns subagents by profile, not by per-call model, so model routing is encoded in these profiles. Fallback order when a slug or profile is unavailable: project override → plugin pinned default → nearest validated same-family slug → `agent.subagent_model` → `subagent_general`. Disclose every fallback. Validate slugs with `devin models list --format json` before relying on them. Plugin profiles shipped under `agents/` spawn as `pstack-devin:<name>`. Project overrides stay `pstack-*`. `subagent_explore` and `subagent_general` stay bare.
 
 **Fable 5.2 is an exception.** It runs outside a panel only when the user named it for this task or two Opus 5.5 xhigh runs of the same brief failed its check. Say which. Difficulty alone never qualifies.
 

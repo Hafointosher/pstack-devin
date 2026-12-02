@@ -1,6 +1,6 @@
 # Control-adapter contract
 
-Benny does not know how to start or drive every app. The user must configure one control skill or adapter that implements this contract for the target app.
+Benny does not know how to start or drive every app. The user must configure one verification skill or adapter that implements this contract for the target app.
 
 Set its skill name in `control.skill_name`.
 

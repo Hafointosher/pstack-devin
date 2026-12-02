@@ -25,7 +25,7 @@ Open a todolist with one entry per phase before launching anything.
 
 ## Phase B: Fan out
 
-Spawn all N workers with `run_subagent` (profile `poteto-worker`, or `subagent_general` for `auto`/`inherit-parent`), `is_background: true`, and the step 3 model as encoded in the profile. Devin has no local/cloud environment switch on spawn; plugin subagent profiles load in local CLI/Desktop sessions. In a cloud session where the pinned profile is unavailable, fall back to `subagent_general` and disclose it.
+Spawn all N workers with `run_subagent` (profile `pstack-devin:poteto-worker`, or the project override `pstack-worker` when `.devin/agents/pstack-worker.md` exists, or `subagent_general` for `auto`/`inherit-parent`), `is_background: true`, and the step 3 model as encoded in the profile. Devin has no local/cloud environment switch on this spawn call. Whether a cloud session can load `pstack-devin:poteto-worker` is unverified. If the profile fails to start, fall back to `subagent_general` and disclose it. Fallback order when a slug or profile is unavailable: project override → plugin pinned default → nearest validated same-family slug → `agent.subagent_model` → `subagent_general`. Disclose every fallback.
 
 Every brief stands alone. Include the goal, scope, exact slice or race arm, how to verify, and what to report. Reports use `PASS`, `ISSUES`, or `BLOCKED` with evidence. A worker that can prove a defect reports `ISSUES` and lists every issue it can prove, not only the first.
 
