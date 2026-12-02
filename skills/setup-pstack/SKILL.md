@@ -1,91 +1,101 @@
 ---
 name: setup-pstack
-description: Configure which models pstack uses per role and at what reasoning budget. Detects your available models and writes an always-applied rule that overrides the skill defaults. Use for /setup-pstack, "configure pstack models", "pstack budget", or changing pstack's model choices.
+description: "Use for \"setup-pstack\", \"setup pstack\", \"set up pstack\", \"generate my profiles\", \"configure my models\", or when a pstack session reports missing model slugs or missing project agents. Optional: configures the pstack model routing contract for this project — validates model slugs, writes .devin/rules/pstack-models.md, and materializes per-role and per-seat .devin/agents/ overrides on explicit confirmation."
+triggers:
+  - user
 ---
 
 # Setup pstack
 
-Write `.devin/rules/pstack-models.md`, a project-local always-on Devin rule that sets pstack's model per role, and optionally generate project-local `.devin/agents/` profile overrides after explicit user confirmation. Never write outside the project without confirmation, never edit plugin files in place.
+pstack ships pinned defaults for quality. This skill validates and materializes the project's routing contract: setup-time validation first, deterministic spawn-time selection second. It never edits plugin profiles in place, never substitutes a model silently, and never treats `inherit-parent`/`auto` as an unpinned custom profile.
 
-## Steps
+## 1. Confirm the real model slugs
 
-### 1. Detect available models
+Run `devin models list --format json` in the project and parse the JSON. Treat a slug as detected only when an entry's `model_uid` exactly equals it. If the payload nests model entries under keys such as `families`, recursively collect every object with a string `model_uid`; do not match labels, aliases, family names, or human-readable text. If the JSON shape has no usable `model_uid` values, stop and ask the user to paste the JSON or a corrected slug list. If the command fails, stop and report the failure.
 
-Run `devin models list --format json` and read the model `uid` values. That is the dependable source. If the command fails, ask the user to paste the slugs they have access to. Never write a real slug you have not confirmed is available. The aliases `inherit-parent` and `auto` are always valid even though they are not detected slugs.
+The shipped defaults are `claude-fable-5-2-high`, `claude-opus-5-5-high-fast`, `claude-opus-5-5-xhigh-fast`, `claude-opus-5-5-low-fast`, and `gemini-4-neon-xhigh`. Note which are missing. If `claude-opus-5-5-xhigh-fast` is missing, note `claude-opus-5-5-high-fast` as a possible explicit user choice, not an automatic replacement.
 
-### 2. Load current state
+## 2. Check for an existing configuration
 
-The default role-to-model mapping is the rule shape shown in step 5 below. If `.devin/rules/pstack-models.md` already exists, read it and treat its `# budget` line and its role values as the current choices. Otherwise start from those defaults. A line whose role is not in step 5, such as `hardest tasks`, `architect runners`, `reflect tooling`, or `why investigators`, is from a retired role. Drop it.
+Read `.devin/rules/pstack-models.md` and list `.devin/agents/`. Report what exists. Treat old generated names such as `pstack-agent`, `pstack-worker`, `pstack-runner-*`, and `pstack-reviewer-*` as retired inputs: report them, but do not silently reuse them as the current per-role mapping. If any exist, tell the user they may remove them manually; do not delete them without explicit confirmation.
 
-Older defaults put another Gemini model, then `gemini-4-neon-high`, in the panel seat. So in any rule, a `gemini-4-neon-high` entry, or a `gemini-4-*` entry other than `gemini-4-neon-*`, in a panel role (`arena runners`, `arena cross-judge pool`, `interrogate reviewers`) is an old default. Each one becomes `gemini-4-neon-xhigh`. A Gemini 4 Neon entry at any other level is the user's choice and stays. Tell the user which entries you replaced.
+## 3. Default-slug substitution with explicit consent
 
-A rule without the `# defaults: 3` line comes from an older setup. That setup wrote a line for every role, so some of its values are old defaults, not choices. Before step 3, replace these values:
+If every default slug is detected, go to step 4.
 
-- An `arena cross-judge pool` list of exactly one `claude-fable-*` entry, one `claude-opus-*` entry, and one `gemini-*` entry, in any order, takes the role's step 5 list. Fable and Opus are one vendor, so the Fable entry could judge only where the Opus entry also could.
-- A `# budget: unlimited` line becomes `large`, because no role runs above `xhigh`.
-- If the rule has no `# defaults: 2` line either, an old slug is one that matches `grok-*`. An old slug in `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, or `swarm workers` takes the role's step 5 default. In a panel role (`arena runners`, `arena cross-judge pool`, `interrogate reviewers`), a list of exactly one `claude-opus-*` entry and one old slug, in either order, takes the role's step 5 list. In any other list, each old slug becomes `claude-opus-5-5-high-fast`.
+If any default slug is missing, do not silently use another model. For each missing slug, propose one detected same-family slug if one exists, or `inherit-parent` otherwise. Family prefixes: `claude-fable-*`, `claude-*`, `gemini-*`, after dropping a leading `cursor-`; longest match wins. Show the mapping, explain that setup will write exactly the accepted slugs into the rule and materialize matching project overrides, and wait for explicit user confirmation. A rejected substitution leaves the entry `inherit-parent`.
 
-Every other value is the user's choice and stays, including an old slug in any other role and every `inherit-parent` or `auto` value. Tell the user which values you replaced.
+## 4. Ask the user's budget
 
-### 3. Budget, map, and confirm
+Ask once, with concrete meaning:
 
-**(a) Ask for a budget.** Prefer a direct question in your reply over free text. Offer these three options with these exact labels, and name the current budget when the rule records one. With no rule, say that `large` matches the skill defaults.
+- **large**: the shipped posture. Opus 5.5 xhigh for code and prose, Opus 5.5 high for mechanical and panel work, Fable high and Gemini xhigh in the panel.
+- **medium**: same roles at high. All Opus and Fable seats run high; Gemini stays xhigh.
+- **small**: judgment and prose work drops to low. Mechanical and panel seats stay high.
 
-- `large — xhigh reasoning`
-- `medium — high reasoning`
-- `small — medium reasoning`
+Default to **large** when the user does not care. Hierarchical reasoning levels (low/medium/high/xhigh) are model-variant slugs, not effort overrides in this port.
 
-**(b) Apply it.** Build the working table from the skill defaults, and on a re-run keep any role you changed by family, list, or alias (`inherit-parent`, `auto`). Families are the ones Phase A of the **arena** skill defines, so Fable is its own family. Each role has a target effort, which is its default's effort moved by the budget. `large` keeps it, `medium` lowers it one step, and `small` lowers it two steps, on the ladder `xhigh` > `high` > `medium` > `low`. No role runs above `xhigh`, and a target at the bottom of the ladder stays there. Most defaults are at `xhigh`, and each budget label names where those land. Set the effort token of every real slug in the role, panel entries included, to the role's target. The effort token is the last token, or the one before a trailing `fast`. If the result is not a detected slug, use the same family's detected slug with the highest effort at or below the target, else mark the role as needing a choice. `inherit-parent` and `auto` do not change. So `medium` turns `claude-opus-5-5-xhigh-fast` into `claude-opus-5-5-high-fast` and `claude-opus-5-5-high-fast` into `claude-opus-5-5-medium-fast`, and `small` turns them into `claude-opus-5-5-medium-fast` and `claude-opus-5-5-low-fast`. Opus 5.5 always runs its `-fast` slug, so every Opus 5.5 value ends in `-fast`. Fable 5.2 and Gemini have no fast slug, so never write one. Gemini 4 Neon slugs run from `low` to `xhigh` with no `max` or `fast` slug, so its seat runs at `gemini-4-neon-xhigh`, its top slug. A Gemini 4 Neon entry in a panel role takes its own target, `xhigh` moved by the budget, so `large` keeps `gemini-4-neon-xhigh`, `medium` writes `gemini-4-neon-high`, and `small` writes `gemini-4-neon-medium`.
+## 5. Write the model rule
 
-**(c) Show the roles and confirm.** Show every role with its model, marking any real slug not in the detected set as needing a choice. Also list each line step 2 dropped. Ask whether to accept as-is or change specific roles, offering the detected models at `xhigh` or below plus `inherit-parent` and `auto` (both mean: this role runs on the parent chat model, which is how Auto users stay on Auto) as the options. Prefer a direct question in your reply over free text. For panel roles (arena runners, interrogate reviewers) the value is a list, and one subagent runs per entry, alias entries included, so the list length sets the count. `arena cross-judge pool` is also a list, but Arena runs one judge. It tries only values from a vendor other than the parent's, in list order, so order it by preference. Fable and the other Claude models are one vendor. An `inherit-parent` or `auto` value never judges. `swarm workers` is the default model for every worker unless a race or comparison assigns another model per arm.
+Write `.devin/rules/pstack-models.md` in exactly this shape, replacing `<XHIGH>`, `<HIGH>`, `<LOW>`, `<FABLE>`, and `<GEMINI>` with the validated slugs or `inherit-parent`, then adjusting levels for the chosen budget. Keep the comments — spawn-time routing depends on the documented alias semantics.
 
-### 4. Validate
-
-Every real slug written must be in the detected set and at `xhigh` or below. `inherit-parent` and `auto` always pass. If a chosen real slug is not available, stop and ask again.
-
-### 5. Write the rule
-
-Write `.devin/rules/pstack-models.md` with `trigger: always_on` in its frontmatter, the `# defaults: 3` line, a `# budget` line with the chosen label and the effort that label names, and one line per role, using the same labels poteto-mode uses. Overwrite the whole file so re-runs stay idempotent. Shape:
-
-```
----
-description: pstack per-role model choices (overrides skill defaults)
-trigger: always_on
----
+```markdown
 # pstack model configuration. One line per role. Delete a line to fall back to the skill default.
 # `inherit-parent` or `auto` as a value: the role runs on the parent chat model (use the `subagent_general` profile, which inherits the parent model). Alias entries in a panel list still count toward its fan-out.
 # defaults: 3
 # budget: large (xhigh)
-feature, refactoring: claude-opus-5-5-xhigh-fast
-bug-fix: claude-opus-5-5-xhigh-fast
-perf-issue: claude-opus-5-5-xhigh-fast
-hillclimb: claude-opus-5-5-xhigh-fast
-judgment and prose: claude-opus-5-5-xhigh-fast
-arena runners: claude-fable-5-2-high, claude-opus-5-5-high-fast, gemini-4-neon-xhigh
-arena cross-judge pool: claude-opus-5-5-high-fast, gemini-4-neon-xhigh
-swarm workers: claude-opus-5-5-high-fast
-interrogate reviewers: claude-fable-5-2-high, claude-opus-5-5-high-fast, gemini-4-neon-xhigh
+feature, refactoring: <XHIGH>
+bug-fix: <XHIGH>
+perf-issue: <XHIGH>
+hillclimb: <XHIGH>
+judgment and prose: <XHIGH>
+arena runners: <FABLE>, <HIGH>, <GEMINI>
+arena cross-judge pool: <HIGH>, <GEMINI>
+swarm workers: <HIGH>
+interrogate reviewers: <FABLE>, <HIGH>, <GEMINI>
 ```
 
-### 6. Generate profile overrides (offer, then write on yes)
+`feature, refactoring` is one line: the feature and refactoring playbooks both read it. `bug-fix`, `perf-issue`, and `hillclimb` have their own lines so the user can route each separately. For **medium**, replace `<XHIGH>` with `<HIGH>` throughout. For **small**, also use `<LOW>` for `judgment and prose`.
 
-Devin spawns subagents by profile, not by per-call model, so the rule alone cannot change what a pinned plugin profile runs. Offer once: "generate project-local profiles in `.devin/agents/` so these choices take effect mechanically?" On yes, write one profile per role group, copying the behavioral instructions from the plugin's `agents/` files and setting only the `model:` frontmatter to the validated value:
+Offer one-sentence examples after writing: routing `hillclimb` to `inherit-parent`, or sending `judgment and prose` to a cheaper validated slug.
 
-- `pstack-agent` — the code/judgment roles (`feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose`); body copied from the plugin's `poteto-agent`.
-- `pstack-worker` — the `swarm workers` role; body copied from `poteto-worker`.
-- `pstack-runner-1`, `pstack-runner-2`, `pstack-runner-3` — the panel seats in list order (`arena runners` and `interrogate reviewers` share the order); bodies copied from `poteto-runner-fable`/`poteto-runner-opus`/`poteto-runner-gemini` respectively. Fewer entries than seats means fewer seats run; write only as many as the list holds.
-- `pstack-reviewer-1`, `pstack-reviewer-2` — the cross-judge/reviewer seats in list order; bodies copied from the reviewer profiles. A seat whose value is `inherit-parent` or `auto` gets no `model:` frontmatter line at all, so the profile runs on the parent model.
+## 6. Generate project agent profiles on confirmation
 
-Never write a profile whose `model:` slug failed validation in step 4. Never overwrite a `.devin/agents/pstack-*.md` file the user edited by hand without saying so first; compare with what this skill would generate and report the drift instead. Plugin files are never edited.
+Explain that Devin selects subagent profiles, not per-call models, so each real custom slug needs an exact project profile. Ask: **Generate per-role and per-seat profiles under `.devin/agents/` now?** Wait for confirmation. If the user declines or the line already uses a default slug with no custom behavior needed, still write the rule; spawn-time routing then uses the plugin defaults.
 
-### 7. Confirm
+On confirmation, write exactly one profile per independently configurable role or seat whose value is a real slug. Do not collapse distinct roles into a shared profile. `inherit-parent` and `auto` entries do not get project override files: those aliases resolve directly to `subagent_general` because unpinned custom profiles do not inherit the parent model.
 
-Tell the user the rule was written, which profiles were generated or why none were, and that both apply to new sessions. Re-running this skill updates them.
+| Rule role or seat | Override file | Behavioral source |
+|---|---|---|
+| `feature, refactoring` | `.devin/agents/pstack-feature-refactoring.md` | `agents/poteto-agent.md` |
+| `bug-fix` | `.devin/agents/pstack-bug-fix.md` | `agents/poteto-agent.md` |
+| `perf-issue` | `.devin/agents/pstack-perf-issue.md` | `agents/poteto-agent.md` |
+| `hillclimb` | `.devin/agents/pstack-hillclimb.md` | `agents/poteto-agent.md` |
+| `judgment and prose` | `.devin/agents/pstack-judgment-prose.md` | `agents/poteto-agent.md` |
+| `swarm workers` | `.devin/agents/pstack-swarm-worker.md` | `agents/poteto-worker.md` |
+| `arena runners` entry N | `.devin/agents/pstack-arena-runner-N.md` | positional runner template |
+| `arena cross-judge pool` entry N | `.devin/agents/pstack-arena-cross-judge-N.md` | reproducing reviewer template |
+| `interrogate reviewers` entry N | `.devin/agents/pstack-interrogate-reviewer-N.md` | reproducing reviewer template |
 
-### 8. Offer a verification skill (optional)
+For each file:
 
-Check whether the project has a way to drive the real app for proof (a `verify-*` skill, or an existing harness). If not, offer once: "want a project-local verification skill, so agents can drive the app the way a user does and prove changes work? I can generate one with /create-verification-skill." On yes, invoke `/create-verification-skill` (resolves wherever pstack is installed: workspace, user, or plugin). On no, move on without pushing.
+1. Copy the behavioral body from the matching plugin profile template. For panel positions beyond the three shipped templates, reuse the generic runner or reviewer body and update its heading.
+2. Set frontmatter `name` to the unprefixed override name (`pstack-feature-refactoring`, `pstack-bug-fix`, `pstack-perf-issue`, `pstack-hillclimb`, `pstack-judgment-prose`, `pstack-swarm-worker`, `pstack-arena-runner-N`, `pstack-arena-cross-judge-N`, or `pstack-interrogate-reviewer-N`).
+3. Set frontmatter `model` to exactly the validated slug in that role or seat's rule entry. Do not use the name of another model that merely looks compatible.
+4. Keep reviewer bodies reproducing: they may write only in the isolated worktree or scratch area their kickoff assigns, never other project files.
 
-### 9. Offer a formal verification skill (optional)
+Validate the materialization before finishing: every real slug has its expected file, every file's `model:` exactly matches the rule entry, and no alias entry has an override file. If a later read finds a missing or mismatched override, spawn-time routing must stop and tell the user to rerun this skill rather than choosing another model. If setup itself cannot write a needed file, report the exact path and leave the rule unchanged or clearly mark that seat `inherit-parent` only with user consent.
 
-Check whether the project already has a formal verification skill (a project skill that runs a model checker, a proof, or another verifier against the code). If not, offer once: "want a formal verification skill, so agents can prove a key property of your code holds in every case in scope, not only the cases tests reach? I can generate one with /create-formal-verification-skill." On yes, invoke `/create-formal-verification-skill` (resolves wherever pstack is installed: workspace, user, or plugin). On no, move on without pushing.
+## 7. Report
+
+Summarize the validated model slugs, the exact rule path, each generated override path, every `inherit-parent`/`auto` alias, and any missing or rejected substitutions. Remind the user that profile changes apply to newly spawned subagents, not necessarily to ones already running.
+
+## 8. Optional: verification skills
+
+`/pstack-devin:poteto-mode` has a standing bar: claims backed by a runnable command must be verified. For most projects that is enough.
+
+Offer `/pstack-devin:create-verification-skill` when the project already has serious verification infrastructure, its own specialized tooling, or the user asks for one. Offer `/pstack-devin:create-formal-verification-skill` only when formal methods are present or the user asks. Do not offer either for a small project with a lean test setup.
+
+## 9. Optional: project skills
+
+Offer `/pstack-devin:create-project-skills` when the project has installable skills the user wants, especially skills that use shell commands. There is no need to duplicate standard hooks, standard verification, or behavior already covered by the plugin's principles and workflow skills.

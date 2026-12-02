@@ -1,6 +1,6 @@
 ---
 name: poteto-reviewer-opus
-description: Read-only reviewer seat (Opus) for arena/interrogate.
+description: Reproducing reviewer seat (Opus) for arena/interrogate; writes only assigned scratch/worktree evidence.
 model: claude-opus-5-5-high-fast
 ---
 

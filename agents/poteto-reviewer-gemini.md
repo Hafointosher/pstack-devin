@@ -1,6 +1,6 @@
 ---
 name: poteto-reviewer-gemini
-description: Read-only reviewer seat (Gemini) for arena/interrogate.
+description: Reproducing reviewer seat (Gemini) for arena/interrogate; writes only assigned scratch/worktree evidence.
 model: gemini-4-neon-xhigh
 ---
 
