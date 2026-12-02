@@ -49,6 +49,9 @@ for h in ("skills/poteto-mode/scripts/watch-pr/watch-pr",
           "skills/statechart/scripts/statechart.ts"):
     if not (REPO / h).is_file(): err(f"missing helper {h}")
 
+if (REPO / "skills/poteto-mode/scripts/bun.lock").is_file():
+    err("orphaned skills/poteto-mode/scripts/bun.lock present; remove it or document why it is required")
+
 # 6. Agents
 agents = sorted(p.name for p in (REPO / "agents").glob("*.md"))
 need = {"poteto-agent.md","poteto-worker.md","poteto-runner-fable.md","poteto-runner-opus.md","poteto-runner-gemini.md","poteto-reviewer-opus.md","poteto-reviewer-gemini.md","comment-sicko.md"}
@@ -56,7 +59,7 @@ missing = need - set(agents)
 if missing: err(f"missing agents: {sorted(missing)}")
 
 # 7. Leftover host-specific references in skill bodies (warnings, triaged in docs)
-patterns = [r"cursor-team-kit", r"/loop", r"subagent_type", r"generalPurpose", r"~/.cursor", r"\.mdc", r"Bun", r"bun", r"mise"]
+patterns = [r"cursor-team-kit", r"/loop\b", r"subagent_type", r"generalPurpose", r"~/.cursor", r"\.mdc\b", r"\bBun\b", r"\bbun\b", r"\bmise\b"]
 leftovers = {}
 for sk in sorted((REPO / "skills").rglob("*.md")):
     text = sk.read_text(encoding="utf-8")

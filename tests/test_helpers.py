@@ -15,6 +15,34 @@ def check(name, cond, detail=""):
 def run(cmd, cwd=None):
     return subprocess.run(cmd, capture_output=True, text=True, cwd=cwd, timeout=60)
 
+def write_validator_fixture(root):
+    root.mkdir(parents=True)
+    (root/".devin-plugin").mkdir()
+    (root/".devin-plugin/plugin.json").write_text(json.dumps({"name": "validator-fixture", "version": "0"}), encoding="utf-8")
+    skill_names = [f"principle-{i:02d}" for i in range(24)] + ["poteto-mode", "show-me-your-work", "statechart"] + [f"skill-{i:02d}" for i in range(32)]
+    for name in skill_names:
+        skill_dir = root/"skills"/name
+        skill_dir.mkdir(parents=True, exist_ok=True)
+        (skill_dir/"SKILL.md").write_text(f"---\nname: {name}\ndescription: fixture\n---\n", encoding="utf-8")
+    playbooks = root/"skills/poteto-mode/playbooks"
+    playbooks.mkdir(parents=True, exist_ok=True)
+    for i in range(22):
+        (playbooks/f"playbook-{i:02d}.md").write_text("# fixture\n", encoding="utf-8")
+    for helper in ("skills/poteto-mode/scripts/watch-pr/watch-pr",
+                   "skills/poteto-mode/scripts/watch-pr/watch-pr.cmd",
+                   "skills/poteto-mode/scripts/worktree-audit.mjs",
+                   "skills/show-me-your-work/scripts/log.mjs",
+                   "skills/statechart/scripts/statechart.ts"):
+        path = root/helper
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("fixture\n", encoding="utf-8")
+    agents = root/"agents"
+    agents.mkdir()
+    for name in ("poteto-agent.md", "poteto-worker.md", "poteto-runner-fable.md", "poteto-runner-opus.md", "poteto-runner-gemini.md", "poteto-reviewer-opus.md", "poteto-reviewer-gemini.md", "comment-sicko.md"):
+        (agents/name).write_text("# fixture\n", encoding="utf-8")
+    (root/"tools").mkdir()
+    (root/"tools/validate_repo.py").write_bytes((REPO/"tools/validate_repo.py").read_bytes())
+
 # --- log.mjs ---
 with tempfile.TemporaryDirectory() as td:
     logf = os.path.join(td, "sub dir", "decisions.tsv")
@@ -85,6 +113,41 @@ failm = _re.search(r"fail (\d+)$", out, _re.M)
 npass = int(passm.group(1)) if passm else 0
 nfail = int(failm.group(1)) if failm else -1
 check("watch-pr node:test suite 53 pass 0 fail", npass == 53 and nfail == 0, f"pass={npass} fail={nfail}")
+
+# --- validate_repo regression coverage ---
+validator_source = (REPO/"tools/validate_repo.py").read_bytes()
+check("validate_repo source has no U+0008", b"\x08" not in validator_source)
+r = run([sys.executable, str(REPO/"tools/validate_repo.py")])
+expected_leftover_files = [
+    "skills/poteto-help/SKILL.md",
+    "skills/poteto-mode/SKILL.md",
+    "skills/poteto-mode/playbooks/autonomous-run.md",
+    "skills/poteto-mode/playbooks/autopilot-full.md",
+    "skills/poteto-mode/playbooks/bug-fix.md",
+    "skills/poteto-mode/playbooks/opening-a-pr.md",
+    "skills/poteto-mode/playbooks/visual-parity.md",
+]
+check("validate_repo actual checkout exit 0", r.returncode == 0, (r.stdout + r.stderr)[:300])
+check("validate_repo exact corrected host-leftover inventory", "files-with-host-leftovers=7" in r.stdout and all(f"LEFTOVER: {path} " in r.stdout for path in expected_leftover_files), r.stdout[:500])
+
+with tempfile.TemporaryDirectory() as td:
+    fixture = Path(td)/"repo with spaces"
+    write_validator_fixture(fixture)
+    fixture_validator = fixture/"tools/validate_repo.py"
+    r = run([sys.executable, str(fixture_validator)])
+    check("validator fixture clean pass", r.returncode == 0 and "files-with-host-leftovers=0" in r.stdout, (r.stdout + r.stderr)[:300])
+    target = fixture/"skills/principle-00/SKILL.md"
+    target.write_text("---\nname: principle-00\ndescription: fixture\n---\n/loop .mdc Bun bun mise\n", encoding="utf-8")
+    r = run([sys.executable, str(fixture_validator)])
+    positive_patterns = ("/loop\\b", "\\.mdc\\b", "\\bBun\\b", "\\bbun\\b", "\\bmise\\b")
+    check("validator word-boundary positive hits", "files-with-host-leftovers=1" in r.stdout and all(p in r.stdout for p in positive_patterns), r.stdout[:500])
+    target.write_text("---\nname: principle-00\ndescription: fixture\n---\n/loopback .mdcache Bunny buns miseman\n", encoding="utf-8")
+    r = run([sys.executable, str(fixture_validator)])
+    check("validator word-boundary negative misses", r.returncode == 0 and "files-with-host-leftovers=0" in r.stdout, r.stdout[:300])
+    orphan = fixture/"skills/poteto-mode/scripts/bun.lock"
+    orphan.write_text("{}\n", encoding="utf-8")
+    r = run([sys.executable, str(fixture_validator)])
+    check("validator orphaned bun.lock fails closed", r.returncode != 0 and "orphaned skills/poteto-mode/scripts/bun.lock present" in r.stdout, (r.stdout + r.stderr)[:500])
 
 # --- statechart usage ---
 r = run(NODE + [str(REPO/"skills/statechart/scripts/statechart.ts")])

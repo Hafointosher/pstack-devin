@@ -7,10 +7,11 @@ Validated on Windows 11, Node v24.20.0, Python 3.14, no Bun, no Java. Reproduce 
 | Suite | Result |
 |---|---|
 | Repo validation (`tools/validate_repo.py`) | 59 skills, 24 principles, 22 playbooks, 8 agents, 0 errors |
-| Helper smoke tests (`tests/test_helpers.py`) | 22/22 pass |
+| Helper smoke tests (`tests/test_helpers.py`) | 32/32 pass |
 | — log.mjs: exit codes, header, TSV shape, formula escaping, arity errors, tab/newline normalization, paths with spaces | 7/7 |
-| — worktree-audit.mjs: valid JSON, `deletionAuthorized:false`, hold-main protection, no-network fields | 5/5 |
+| — worktree-audit.mjs: valid JSON, `deletionAuthorized:false`, hold-main protection, no-network fields | 8/8 |
 | — watch-pr arg validation: bad PR, duplicate stack, constraint violations, unknown options, exit codes | 7/7 |
+| — validate_repo: no U+0008 control-byte regression, exact host-leftover inventory, word-boundary behavior, orphaned `bun.lock` fail-closed fixture | 7/7 |
 | watch-pr upstream test suite (ported bun:test → node:test via `bun-test-shim.ts`) | **53/54 pass, 1 skipped** |
 | — cli.test.ts | 9/9 |
 | — github.test.ts | 26/27 (1 skipped: POSIX-shell fake-gh test, inherently Unix) |
