@@ -27,8 +27,8 @@ AGENT_HEADER = {
     "poteto-runner-fable": ("claude-fable-5-2-high", "Arena/interrogate panel runner seat (Fable)."),
     "poteto-runner-opus": ("claude-opus-5-5-high-fast", "Arena/interrogate panel runner seat (Opus)."),
     "poteto-runner-gemini": ("gemini-4-neon-xhigh", "Arena/interrogate panel runner seat (Gemini)."),
-    "poteto-reviewer-opus": ("claude-opus-5-5-high-fast", "Read-only reviewer seat (Opus) for arena/interrogate."),
-    "poteto-reviewer-gemini": ("gemini-4-neon-xhigh", "Read-only reviewer seat (Gemini) for arena/interrogate."),
+    "poteto-reviewer-opus": ("claude-opus-5-5-high-fast", "Project-read-only, scratch-write reviewer seat (Opus) for arena/interrogate. Writes repro artifacts in the assigned scratch area."),
+    "poteto-reviewer-gemini": ("gemini-4-neon-xhigh", "Project-read-only, scratch-write reviewer seat (Gemini) for arena/interrogate. Writes repro artifacts in the assigned scratch area."),
 }
 
 def write_agents():
@@ -37,7 +37,7 @@ def write_agents():
     # Adapt the body: replace Cursor plugin search path instruction.
     body = body.replace(
         "With no path, before any other work, search `~/.cursor/plugins/` for a file whose path ends in `skills/poteto-mode/SKILL.md`. If more than one file matches, use the copy whose `.cursor-plugin/plugin.json` has the highest `version`. Your skill catalog hides this skill, so a missing catalog entry does not mean pstack is absent. If no such file exists, stop and tell your parent.",
-        "With no path, before any other work, search the Devin plugin cache (`~/.devin/plugins/` or the path your parent session reports) for a file whose path ends in `skills/poteto-mode/SKILL.md`; if the user installed from source, also check the checkout they named. If more than one file matches, use the copy whose `.devin-plugin/plugin.json` has the highest `version`. Your skill catalog hides this skill, so a missing catalog entry does not mean pstack is absent. If no such file exists, stop and tell your parent."
+        "Use the absolute path your parent gave you. That path is authoritative. With no path, on Windows look under `%APPDATA%\\devin\\cli\\plugins_cache` for a file whose path ends in `skills/poteto-mode/SKILL.md`. Linux and macOS plugin-cache paths are not measured; do not guess them. If the user named a source checkout, check that checkout too. If more than one file matches, use the copy whose `.devin-plugin/plugin.json` has the highest `version`. Your skill catalog hides this skill, so a missing catalog entry does not mean pstack is absent. If no such file exists, stop and tell your parent."
     )
     body = body.replace("`/poteto-mode`", "`/pstack-devin:poteto-mode`")
     for name, (model, desc) in AGENT_HEADER.items():
@@ -48,7 +48,7 @@ def write_agents():
             note = "\n\nRead the `poteto-mode` skill's `SKILL.md` in full before doing any work, including its inline Principles index, using the absolute path your parent gave you. If none was given, locate it as the poteto-agent profile describes. Navigate to a leaf `principle-*` skill whenever you apply that principle.\n"
             ro = ""
             if "reviewer" in name:
-                ro = "\nYou are a read-only reviewer. Never edit files, never commit, never push. Report findings only.\n"
+                ro = "\nYou are a reproducing reviewer: project-read-only, scratch-write. Never edit the project's files outside the scratch area your kickoff assigns, never commit, never push. Writing reproduction artifacts inside that scratch area is required. You are not fully read-only. Report findings only.\n"
             content = fm + f"\n# {name}\n" + note + ro + "\nYou are one seat in a pstack panel or fan-out. Follow your kickoff exactly; the bar in it is the whole bar.\n"
         (REPO / "agents" / f"{name}.md").write_text(content, encoding="utf-8", newline="\n")
     # comment-sicko

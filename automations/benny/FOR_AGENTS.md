@@ -43,7 +43,7 @@ i want two cursor automations that work together in one slack issue channel.
 - tracker: `<type, team, project, labels, intake status>`
 - routing map: `<path or none>`
 - triage identity: `<slack identity>`
-- control skill: `<configured skill or adapter>`
+- verification skill (`control.skill_name`): `<configured skill or adapter>`
 - feature map: `<committed same-repo path outside the copied pack, or behavior to paraphrase>`
 - models: `<triage, reproduce, code, media review>`
 - status emoji strings: `<seen, reproducing, reproduced, blocked, fixing, failed, pull request opened>`

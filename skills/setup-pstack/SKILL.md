@@ -1,11 +1,13 @@
 ---
 name: setup-pstack
-description: Configure which models pstack uses per role and at what reasoning budget. Detects your available models and writes an always-applied rule that overrides the skill defaults. Use for /setup-pstack, "configure pstack models", "pstack budget", or changing pstack's model choices.
+description: Configure which models pstack uses per role and at what reasoning budget. Detects your available models and writes an always-applied rule that overrides the skill defaults. Use for /pstack-devin:setup-pstack, "configure pstack models", "pstack budget", or changing pstack's model choices.
 ---
 
 # Setup pstack
 
 Write `.devin/rules/pstack-models.md`, a project-local always-on Devin rule that sets pstack's model per role, and optionally generate project-local `.devin/agents/` profile overrides after explicit user confirmation. Never write outside the project without confirmation, never edit plugin files in place.
+
+Project overrides keep the names `pstack-agent`, `pstack-worker`, `pstack-runner-1`, `pstack-reviewer-1`, and the other numbered seats. Those names stay project overrides. Do not rename them to plugin ids. Plugin profiles shipped under `agents/` spawn as `pstack-devin:<name>`. `subagent_explore` and `subagent_general` stay bare. Reviewers (`pstack-devin:poteto-reviewer-opus` and `pstack-devin:poteto-reviewer-gemini`, and their project overrides) are project-read-only and scratch-write. They write repro artifacts in the scratch area the kickoff assigns. They are not fully read-only. A role value of `inherit-parent` or `auto` selects `subagent_general` when no project override file exists for that seat. Fallback order when a slug or profile is unavailable: project override → plugin pinned default → nearest validated same-family slug → `agent.subagent_model` → `subagent_general`. Disclose every fallback.
 
 ## Steps
 
@@ -74,7 +76,7 @@ Devin spawns subagents by profile, not by per-call model, so the rule alone cann
 - `pstack-agent` — the code/judgment roles (`feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose`); body copied from the plugin's `poteto-agent`.
 - `pstack-worker` — the `swarm workers` role; body copied from `poteto-worker`.
 - `pstack-runner-1`, `pstack-runner-2`, `pstack-runner-3` — the panel seats in list order (`arena runners` and `interrogate reviewers` share the order); bodies copied from `poteto-runner-fable`/`poteto-runner-opus`/`poteto-runner-gemini` respectively. Fewer entries than seats means fewer seats run; write only as many as the list holds.
-- `pstack-reviewer-1`, `pstack-reviewer-2` — the cross-judge/reviewer seats in list order; bodies copied from the reviewer profiles. A seat whose value is `inherit-parent` or `auto` gets no `model:` frontmatter line at all, so the profile runs on the parent model.
+- `pstack-reviewer-1`, `pstack-reviewer-2` — the cross-judge/reviewer seats in list order; bodies copied from the reviewer profiles. Keep them project-read-only and scratch-write: repro artifacts go in the assigned scratch area, and they are not fully read-only. A seat whose value is `inherit-parent` or `auto` gets no `model:` frontmatter line at all, so the profile runs on the parent model.
 
 Never write a profile whose `model:` slug failed validation in step 4. Never overwrite a `.devin/agents/pstack-*.md` file the user edited by hand without saying so first; compare with what this skill would generate and report the drift instead. Plugin files are never edited.
 
@@ -84,8 +86,8 @@ Tell the user the rule was written, which profiles were generated or why none we
 
 ### 8. Offer a verification skill (optional)
 
-Check whether the project has a way to drive the real app for proof (a `verify-*` skill, or an existing harness). If not, offer once: "want a project-local verification skill, so agents can drive the app the way a user does and prove changes work? I can generate one with /create-verification-skill." On yes, invoke `/create-verification-skill` (resolves wherever pstack is installed: workspace, user, or plugin). On no, move on without pushing.
+Check whether the project has a way to drive the real app for proof (a `verify-*` skill, or an existing harness). If not, offer once: "want a project-local verification skill, so agents can drive the app the way a user does and prove changes work? I can generate one with /pstack-devin:create-verification-skill." On yes, invoke `/pstack-devin:create-verification-skill` (resolves wherever pstack is installed: workspace, user, or plugin). On no, move on without pushing.
 
 ### 9. Offer a formal verification skill (optional)
 
-Check whether the project already has a formal verification skill (a project skill that runs a model checker, a proof, or another verifier against the code). If not, offer once: "want a formal verification skill, so agents can prove a key property of your code holds in every case in scope, not only the cases tests reach? I can generate one with /create-formal-verification-skill." On yes, invoke `/create-formal-verification-skill` (resolves wherever pstack is installed: workspace, user, or plugin). On no, move on without pushing.
+Check whether the project already has a formal verification skill (a project skill that runs a model checker, a proof, or another verifier against the code). If not, offer once: "want a formal verification skill, so agents can prove a key property of your code holds in every case in scope, not only the cases tests reach? I can generate one with /pstack-devin:create-formal-verification-skill." On yes, invoke `/pstack-devin:create-formal-verification-skill` (resolves wherever pstack is installed: workspace, user, or plugin). On no, move on without pushing.

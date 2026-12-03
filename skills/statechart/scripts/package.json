@@ -4,5 +4,8 @@
   "type": "module",
   "scripts": {
     "test": "node --disable-warning=ExperimentalWarning --test test/"
+  },
+  "devDependencies": {
+    "fast-check": "4.5.3"
   }
 }

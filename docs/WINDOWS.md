@@ -3,12 +3,12 @@
 | Surface | Status |
 |---|---|
 | Pure Markdown skills (most of the 59) | Work everywhere; no runtime needed |
-| PowerShell / direct `node` invocation | Canonical, required path — tested |
-| Git Bash / POSIX wrappers | Optional convenience only, never required |
-| watch-pr | Node 22.18+/24, zero dependencies, `.cmd` wrapper included |
-| worktree-audit.mjs | Node; local git only, no network |
-| log.mjs | Node; paths with spaces safe |
-| statechart | Node direct invocation; Java/TLC explicit prerequisites, fail-closed when absent |
+| Agent exec on this Windows machine | Git Bash. Agent commands stay bash |
+| PowerShell and `.cmd` wrappers | Manual paste alternatives only |
+| watch-pr | Node, zero dependencies. Run `node` on `watch-pr` from bash |
+| worktree-audit.mjs | Node. Runs `gh pr list`. `git fetch` when the base is `origin/*`. Not local-only and not no-network |
+| log.mjs | Canonical decision logger. `log.sh` is only an optional POSIX wrapper. Paths with spaces are safe |
+| statechart | Node invocation from bash. If Java or TLC is missing, the command exits 2 and writes no output directory |
 | Python | Validation tooling only (`tools/`, `tests/`), not an end-user dependency |
 
 ## Windows-specific notes

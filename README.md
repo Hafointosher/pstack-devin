@@ -22,30 +22,30 @@ Skills invoke as `/pstack-devin:<skill>`:
 
 - **59 skills** (24 principles, 35 workflow), **22 playbooks**, **8 custom subagent profiles** with upstream-pinned model slugs
 - `watch-pr` — zero-dependency Node port of the PR watcher (no Bun, no npm installs, no bootstrap)
-- `worktree-audit.mjs` — read-only worktree audit: wip/scratch split, merge/remote/PR evidence, never deletes
-- `log.mjs` — decision logger for show-me-your-work, upstream six-field schema
-- `statechart` — TLA+ statechart model checking with Windows-native wrappers, explicit Java/TLC prerequisites
+- `worktree-audit.mjs` — worktree audit. It runs `gh pr list` and can `git fetch` for an `origin/*` base. `deletionAuthorized` stays false
+- `log.mjs` — canonical decision logger for show-me-your-work. `log.sh` is only an optional POSIX wrapper
+- `statechart` — TLA+ model checking. If Java or TLC is missing, the command exits 2 and writes no output directory. It does not parse or render a graph in that case
 
 ## Verification evidence
 
-Everything below is from real runs on Windows 11 with Node 24, Eclipse Temurin JDK 17, TLC 2.19 — see `docs/VALIDATION.md` for the full matrix.
+Measured on this branch on 2026-12-03, Windows, Node v26.14.0. Java and Lean were not installed. See `docs/VALIDATION.md`.
 
 | Suite | Result |
 |---|---|
-| statechart `cli.test.ts` whole-file | **145 pass, 0 fail**, 14 skipped-with-reasons, exit 0 |
-| statechart corpus matrix (33 specs × LF/CRLF) | 66/66 against real TLC output |
-| config-fuzz vs live TLC oracle | 4000 configs, exact match |
-| watch-pr node:test suite | 53 pass, 0 fail |
+| packaging validator (`tools/validate_repo.py`) | exit 0. 0 errors, 0 warnings, 0 host leftovers |
 | helpers smoke (`tests/test_helpers.py`) | 25 pass, 0 fail |
-| packaging validator (`tools/validate_repo.py`) | 0 errors, 0 warnings |
+| watch-pr node:test suite | 53 pass, 0 fail, 1 skipped |
+| statechart `differential.test.ts` | exit 0. 8 skipped because `TLA2TOOLS` is unset. No `ERR_MODULE_NOT_FOUND` |
 
-The 145/0 result was itself produced by dogfooding this plugin's own bug-fix playbook: the investigation root-caused a test harness defect that had silently masked ~46 tests on Windows (a POSIX `ps` dependency zeroing out into `process.kill(0)` — which terminates the caller itself on Windows) plus four real product bugs in `--out` handling and cleanup. The full evidence chain is in `docs/VALIDATION.md` and the commit history.
+An earlier run on Windows 11 with Node 24, Eclipse Temurin JDK 17, and TLC 2.19 recorded statechart `cli.test.ts` at 145 pass, 0 fail, 14 skipped, the 33-spec corpus matrix at 66/66, and config-fuzz at 4000 configs. That Java/TLC suite was not re-run on 2026-12-03.
+
+The 145/0 result was itself produced by dogfooding this plugin's own bug-fix playbook: the investigation root-caused a test harness defect that had silently masked ~46 tests on Windows (a POSIX `ps` dependency zeroing out into `process.kill(0)` — which terminates the caller itself on Windows) plus four real product bugs in `--out` handling and cleanup. The full evidence chain is in `docs/VALIDATION.md` and the commit history. `/loop` and cloud agents are unverified on this host.
 
 ## Requirements
 
-- Windows/macOS/Linux. PowerShell or any shell; **Git Bash not required**
-- Node.js 22.18+ for the helpers; Python 3.x only for repo validation tooling
-- Optional: Java 17+ and `tla2tools.jar` for statechart model checking (set `JAVA`/`TLA2TOOLS`); `gh` CLI for watch-pr
+- Devin exec on the measured Windows machine is Git Bash. Agent commands stay bash. PowerShell and `.cmd` wrappers are manual paste alternatives
+- Node.js 22.18+ for the helpers. The 2026-12-03 run used Node v26.14.0. Python 3.x is only for repo validation tooling
+- Optional: Java 17+ and `tla2tools.jar` for statechart model checking (set `JAVA`/`TLA2TOOLS`). Without them the command exits 2 and writes no output directory. `gh` is required for watch-pr and for worktree-audit's PR list
 - Nothing is auto-installed. Ever. Missing prerequisites fail closed with a clear message.
 
 ## Documentation

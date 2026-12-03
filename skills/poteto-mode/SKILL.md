@@ -1,13 +1,13 @@
 ---
 name: poteto-mode
-description: poteto's agent style for concise, detailed responses, deliberate subagents, unslopped prose, simple code, and verified work. Use for poteto, /poteto-mode, or requests to work in this style.
+description: poteto's agent style for concise, detailed responses, deliberate subagents, unslopped prose, simple code, and verified work. Use for poteto, /pstack-devin:poteto-mode, or requests to work in this style.
 triggers:
   - user
 ---
 
 # Poteto mode
 
-Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every `poteto-agent` prompt.
+Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every `pstack-devin:poteto-agent` prompt.
 
 ## Non-negotiables
 
@@ -16,12 +16,12 @@ The Principles section below grounds every trigger. In your reply, name each pri
 The remaining triggers live only here:
 
 - First message → restate the user's goal and the smallest change that meets it, then proceed. Open each subagent brief, PR `## Why`, and final report with the goal.
-- Starting any agent, whether a spawned subagent or a project worker → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. The operator's rules live in skills that only load from a slash command, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task, plus this file's absolute path for a `poteto-agent`.
+- Starting any agent, whether a spawned subagent or a project worker → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. The operator's rules live in skills that only load from a slash command, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task, plus this file's absolute path for a `pstack-devin:poteto-agent`.
 - A fork you could settle by running something → prototype it per `playbooks/prototype.md` instead of asking.
 - Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**.
 - Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**.
-- Before commit → an **unslop** pass over the diff (`cursor-team-kit`'s `/deslop` is Cursor-only and not ported). Before review → **no-comments**.
-- Shipping UI / IDE / CLI → drive it with the best available tool (Devin browser/desktop tools, Playwright MCP, or the app's own CLI) and verify visually or behaviorally; `cursor-team-kit`'s `control-ui`/`control-cli` are Cursor-only.
+- Before commit → an **unslop** pass over the diff. Before review → **no-comments**.
+- Shipping UI / IDE / CLI → when the project has a verification skill, follow its launch, doctor, drive, evidence, and cleanup. **create-verification-skill** is how that skill gets written. Browser and desktop tools are not guaranteed on this host.
 - A number you measured → **benchmark-checklist**.
 - PR status → the **Babysit** playbook. Landing a green stack → the **Shipping** playbook.
 - Bot review comments → judge each on its merits.
@@ -82,17 +82,17 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 ## Subagents
 
-**Use the `poteto-agent` custom subagent profile for any subagent you spawn directly inside a playbook step.** In Devin this means `run_subagent` with `profile: "poteto-agent"`. The chat that receives `/pstack-devin:poteto-mode` runs the playbook itself. Routed workflow skills (`interrogate`, `swarm`) choose their own profiles. Respect it.
+**Use the `pstack-devin:poteto-agent` profile for any subagent you spawn directly inside a playbook step.** In Devin this means `run_subagent` with `profile: "pstack-devin:poteto-agent"`. The chat that receives `/pstack-devin:poteto-mode` runs the playbook itself. Routed workflow skills (`interrogate`, `swarm`) choose their own profiles. Respect it.
 
-**Defaults for every spawn.** Background execution where supported, file pointers not inlined context, and an explicit model per role. The custom profiles ship pinned upstream default models; `/pstack-devin:setup-pstack` writes `.devin/rules/pstack-models.md` and can generate project-local `.devin/agents/` overrides whose per-role lines override the pinned defaults below and the role models in the routed skills (`arena`, `swarm`, `interrogate`). A role with no line keeps its default. A line of `inherit-parent` or `auto` means use the `subagent_general` profile (which inherits the parent model) for write-capable work, or a generated unpinned profile for read-only work. If the rule has no `# defaults: 3` line, an older setup wrote it. Keep honoring its lines, and tell the user once per session to rerun `/pstack-devin:setup-pstack`.
+**Defaults for every spawn.** Background execution where supported, file pointers not inlined context, and an explicit model per role. The custom profiles ship pinned upstream default models; `/pstack-devin:setup-pstack` writes `.devin/rules/pstack-models.md` and can generate project-local `.devin/agents/` overrides whose per-role lines override the pinned defaults below and the role models in the routed skills (`arena`, `swarm`, `interrogate`). A role with no line keeps its default. A role value of `inherit-parent` or `auto` selects `subagent_general` when no project override file exists for that seat. When the override exists, use it, including a reviewer file that has no `model:` line. If the rule has no `# defaults: 3` line, an older setup wrote it. Keep honoring its lines, and tell the user once per session to rerun `/pstack-devin:setup-pstack`.
 
 Each code playbook reads its own line in `.devin/rules/pstack-models.md`: `feature, refactoring` for the feature and refactoring playbooks, `bug-fix`, `perf-issue`, `hillclimb` for theirs. Prose and judgment work reads `judgment and prose`. Trivial edits read `swarm workers`. A slug that `devin models list` does not confirm is never retried within the session; fall back per the order below and say so.
 
-- Code, prose, and judgment: `claude-opus-5-5-xhigh-fast` (profile `poteto-agent`).
-- Trivial mechanical edits: `claude-opus-5-5-high-fast` (profile `poteto-worker`).
-- Diverse review and design panels: one runner each on `claude-fable-5-2-high` (`poteto-runner-fable`), `claude-opus-5-5-high-fast` (`poteto-runner-opus`), and `gemini-4-neon-xhigh` (`poteto-runner-gemini`); reviewers use `poteto-reviewer-opus` / `poteto-reviewer-gemini` (read-only instructions).
+- Code, prose, and judgment: `claude-opus-5-5-xhigh-fast` (profile `pstack-devin:poteto-agent`).
+- Trivial mechanical edits: `claude-opus-5-5-high-fast` (profile `pstack-devin:poteto-worker`).
+- Diverse review and design panels: one runner each on `claude-fable-5-2-high` (`pstack-devin:poteto-runner-fable`), `claude-opus-5-5-high-fast` (`pstack-devin:poteto-runner-opus`), and `gemini-4-neon-xhigh` (`pstack-devin:poteto-runner-gemini`); reviewers use `pstack-devin:poteto-reviewer-opus` / `pstack-devin:poteto-reviewer-gemini` (project-read-only, scratch-write).
 
-Devin spawns subagents by profile, not by per-call model, so model routing is encoded in these profiles. For every spawn, select the profile in this order: (1) a generated project override `.devin/agents/pstack-<role>.md` when it exists — setup-pstack writes these from the rule, and a missing seat file means the plugin default for that seat; (2) the plugin's pinned `poteto-<role>` profile; (3) `subagent_general` when the role's value is `inherit-parent` or `auto`. Validate slugs with `devin models list --format json` before relying on them; a missing slug falls back to the generated project override, then the closest validated same-family slug, then `agent.subagent_model`, then `subagent_general`. Disclose every fallback.
+Devin spawns subagents by profile, not by per-call model, so model routing is encoded in these profiles. Project overrides are the `.devin/agents/pstack-*.md` files `/pstack-devin:setup-pstack` writes (`pstack-agent`, `pstack-worker`, `pstack-runner-1`, `pstack-reviewer-1`, and the other numbered seats). Those names stay project overrides. Do not rename them to plugin ids. Plugin profiles shipped under `agents/` spawn as `pstack-devin:<name>`: `pstack-devin:poteto-agent`, `pstack-devin:poteto-worker`, `pstack-devin:poteto-runner-fable`, `pstack-devin:poteto-runner-opus`, `pstack-devin:poteto-runner-gemini`, `pstack-devin:poteto-reviewer-opus`, `pstack-devin:poteto-reviewer-gemini`, and `pstack-devin:comment-sicko`. `subagent_explore` and `subagent_general` stay bare. Reviewers are project-read-only and scratch-write. They write repro artifacts in the scratch area the kickoff assigns. They are not fully read-only. Fallback order when a slug or profile is unavailable: project override → plugin pinned default → nearest validated same-family slug → `agent.subagent_model` → `subagent_general`. Disclose every fallback. Validate slugs with `devin models list --format json` before relying on them.
 
 **Fable 5.2 is an exception.** It runs outside a panel only when the user named it for this task or two Opus 5.5 xhigh runs of the same brief failed its check. Say which. Difficulty alone never qualifies.
 

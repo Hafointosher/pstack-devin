@@ -78,8 +78,8 @@ r = run(NODE + ["--test",
     str(REPO/"skills/poteto-mode/scripts/watch-pr/cli.test.ts"),
     str(REPO/"skills/poteto-mode/scripts/watch-pr/github.test.ts"),
     str(REPO/"skills/poteto-mode/scripts/watch-pr/policy.test.ts")])
-out = r.stdout
 import re as _re
+out = _re.sub(r"\x1b\[[0-9;]*m", "", r.stdout + r.stderr)
 passm = _re.search(r"pass (\d+)$", out, _re.M)
 failm = _re.search(r"fail (\d+)$", out, _re.M)
 npass = int(passm.group(1)) if passm else 0
