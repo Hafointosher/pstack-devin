@@ -30,7 +30,7 @@ Legend: **Ported** = works as upstream · **Adapted** = works, mechanism changed
 | watch-pr | Ported | zero-dependency Node port; commander replaced by local shim; 53/54 upstream tests pass on Windows (1 POSIX-only skip) |
 | worktree-audit | Adapted | Node `.mjs`. Runs `gh pr list` and can `git fetch` for an `origin/*` base. Not local-only. `deletionAuthorized: false`. No transcript scan |
 | show-me-your-work logging | Ported | `log.mjs` is canonical. `log.sh` is only an optional POSIX wrapper |
-| statechart | Adapted | no auto-install. Missing Java or TLC exits 2 and writes no output directory. It does not render a graph in that case |
+| statechart | Adapted | no auto-install. Missing Java or TLC exits 2 and writes no output directory. It does not render a graph in that case. Lean 4 charts are in the tree for v4.34.1. On Windows a missing Lean toolchain exits 2 and writes no chart. A live Lean corpus was not run and is unverified. Linux and macOS mise fallback is documented, not measured |
 
 ## Degraded / Unavailable
 

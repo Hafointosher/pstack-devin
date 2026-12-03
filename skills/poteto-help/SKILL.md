@@ -87,7 +87,7 @@ The default answer is `/pstack-devin:poteto-mode`, which runs most of the others
 | Bring a verification skill and its feature map back in line with the app | [`/pstack-devin:maintain-verification-skill`](../maintain-verification-skill/SKILL.md) |
 | Formally verify a race, invariant, or other property that tests rarely reach | [`/pstack-devin:create-formal-verification-skill`](../create-formal-verification-skill/SKILL.md) |
 | Bring a formal verification back in line after the code it covers changed, and learn whether a failure is drift or a bug | [`/pstack-devin:maintain-formal-verification-skill`](../maintain-formal-verification-skill/SKILL.md) |
-| Show a PM or designer what the user sees as a chart checked by a TLA+ model, with the shortest path to each state that breaks a rule | [`/pstack-devin:statechart`](../statechart/SKILL.md) |
+| Show a TLA+ model or a Lean 4 proof as Mermaid charts, with the shortest path to each rule break or unproven gap | [`/pstack-devin:statechart`](../statechart/SKILL.md) |
 | Vet a performance number before reporting or acting on it | [`/pstack-devin:benchmark-checklist`](../benchmark-checklist/SKILL.md) |
 | Run a large or cross-cutting change, or one to review after stepping away | [`/pstack-devin:figure-it-out`](../figure-it-out/SKILL.md) |
 | Keep a decision log during a run, and review it afterward | [`/pstack-devin:show-me-your-work`](../show-me-your-work/SKILL.md) |
