@@ -88,7 +88,7 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 Each code playbook reads its own line in `.devin/rules/pstack-models.md`: `feature, refactoring` for the feature and refactoring playbooks, `bug-fix`, `perf-issue`, `hillclimb` for theirs. Prose and judgment work reads `judgment and prose`. Trivial edits read `swarm workers`. A slug that `devin models list` does not confirm is never retried within the session; fall back per the order below and say so.
 
-- Code, prose, and judgment: `claude-opus-5-5-xhigh-fast` (profile `pstack-devin:poteto-agent`).
+- Code, prose, and judgment: `swe-2-1-max` (profile `pstack-devin:poteto-agent`).
 - Trivial mechanical edits: `claude-opus-5-5-high-fast` (profile `pstack-devin:poteto-worker`).
 - Diverse review and design panels: one runner each on `claude-fable-5-2-high` (`pstack-devin:poteto-runner-fable`), `claude-opus-5-5-high-fast` (`pstack-devin:poteto-runner-opus`), and `gemini-4-neon-xhigh` (`pstack-devin:poteto-runner-gemini`); reviewers use `pstack-devin:poteto-reviewer-opus` / `pstack-devin:poteto-reviewer-gemini` (project-read-only, scratch-write).
 

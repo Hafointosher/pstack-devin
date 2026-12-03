@@ -4,7 +4,7 @@ Upstream Cursor spawns subagents with a per-call `model` argument. Devin's `run_
 
 | Profile | Model | Role |
 |---|---|---|
-| poteto-agent | claude-opus-5-5-xhigh-fast | code/prose/judgment delegates |
+| poteto-agent | swe-2-1-max | code/prose/judgment delegates |
 | poteto-worker | claude-opus-5-5-high-fast | mechanical swarm workers + verification |
 | poteto-runner-fable | claude-fable-5-2-high | panel seat |
 | poteto-runner-opus | claude-opus-5-5-high-fast | panel seat |
