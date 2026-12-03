@@ -110,6 +110,29 @@ if isinstance(host_patterns, list) and all(isinstance(p, str) for p in host_patt
     check("validator mise word boundary", matches_any("mise") and not matches_any("premise"))
     check("validator mdc suffix boundary", matches_any("notes.mdc") and not matches_any("notes.mdcx"))
 
+with tempfile.TemporaryDirectory() as td:
+    fixture = Path(td)
+    (fixture/"tools").mkdir()
+    (fixture/"skills/statechart").mkdir(parents=True)
+    (fixture/"skills/other").mkdir(parents=True)
+    (fixture/"tools/validate_repo.py").write_bytes((REPO/"tools/validate_repo.py").read_bytes())
+    statechart_text = (
+        "Bun 1.1.5 or later, or Deno 2.0 or later.\n"
+        "A pinned `mise` `http:lean` install for `v4.34.1` is intentional.\n"
+    )
+    (fixture/"skills/statechart/SKILL.md").write_text(statechart_text, encoding="utf-8")
+    (fixture/"skills/other/SKILL.md").write_text("Bun as an ordinary mention.\nmise as an ordinary mention.\n", encoding="utf-8")
+    r = run([sys.executable, str(fixture/"tools/validate_repo.py")])
+    out = r.stdout + r.stderr
+    check("validator fixture scan reaches leftover report", "files-with-host-leftovers=" in out, out[-200:])
+    check("validator triaged statechart lines ignored", "LEFTOVER: skills/statechart/SKILL.md" not in out)
+    check("validator untriaged skill lines count", "LEFTOVER: skills/other/SKILL.md" in out and "files-with-host-leftovers=1" in out, out[-200:])
+    (fixture/"skills/statechart/SKILL.md").write_text(statechart_text + "Bun and mise on unrelated lines.\n", encoding="utf-8")
+    r2 = run([sys.executable, str(fixture/"tools/validate_repo.py")])
+    out2 = r2.stdout + r2.stderr
+    statechart_hits = next((line for line in out2.splitlines() if line.startswith("LEFTOVER: skills/statechart/SKILL.md")), "")
+    check("validator untriaged statechart lines count", r"\bBun\b" in statechart_hits and r"\bmise\b" in statechart_hits, statechart_hits)
+
 # --- statechart usage ---
 r = run(NODE + [str(REPO/"skills/statechart/scripts/statechart.ts")])
 check("statechart usage nonzero", r.returncode != 0)

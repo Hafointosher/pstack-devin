@@ -57,11 +57,27 @@ if missing: err(f"missing agents: {sorted(missing)}")
 
 # 7. Leftover host-specific references in skill bodies (warnings, triaged in docs)
 patterns = [r"cursor-team-kit", r"/loop\b", r"subagent_type", r"generalPurpose", r"~/.cursor", r"\.mdc\b", r"\bBun\b", r"\bbun\b", r"\bmise\b"]
+triaged_fragments = {
+    "skills/statechart/SKILL.md": (
+        ("Bun 1.1.5 or later, or Deno 2.0 or later", (r"\bBun\b",)),
+        ("pinned `mise` `http:lean` install for `v4.34.1`", (r"\bmise\b",)),
+    ),
+}
+
+def leftover_hits(rel, text):
+    hits = set()
+    for line in text.splitlines():
+        skipped = set()
+        for fragment, fragment_patterns in triaged_fragments.get(rel, ()):
+            if fragment in line: skipped.update(fragment_patterns)
+        hits.update(p for p in patterns if p not in skipped and re.search(p, line))
+    return sorted(hits)
+
 leftovers = {}
 for sk in sorted((REPO / "skills").rglob("*.md")):
     text = sk.read_text(encoding="utf-8")
     rel = sk.relative_to(REPO).as_posix()
-    hits = sorted({p for p in patterns for m in re.finditer(p, text) if m})
+    hits = leftover_hits(rel, text)
     if hits: leftovers[rel] = hits
 
 print(f"skills={len(skills)} principles={len(principles)} playbooks={len(pb)} agents={len(agents)}")
