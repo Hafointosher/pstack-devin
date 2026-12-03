@@ -53,7 +53,7 @@ rw("skills/setup-pstack/SKILL.md", [
 
 # --- statechart: no mise auto-install ---
 rw("skills/statechart/SKILL.md", [
-    ("The first run installs TLC and Java with mise and needs the network.",
+    ("The first TLA+ run installs TLC and Java with mise and needs network access.",
      "TLC and Java are explicit prerequisites. Install them yourself (any JDK 17+ and the TLA+ tools jar). Nothing is auto-installed. If Java or TLC is missing, the command exits 2 and writes no output directory. It does not parse or render a graph in that case."),
 ])
 

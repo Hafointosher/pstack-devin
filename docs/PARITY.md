@@ -22,4 +22,4 @@ All 59 upstream skills and 22 poteto-mode playbooks are present under their orig
 
 ## Source provenance
 
-`worktree-audit.mjs` and the statechart `kill.ts`/Windows hardening derive from `hoangnb24/pstack-codex` (itself an MIT adaptation of upstream); everything else derives from upstream cursor/plugins@41e4009, pstack 0.15.48.
+`worktree-audit.mjs` and the statechart `kill.ts`/Windows hardening derive from `hoangnb24/pstack-codex` (itself an MIT adaptation of upstream); everything else derives from upstream cursor/plugins pstack commit `eb55343ae3a4756eb49fee9367d1e870992414b4`, pstack 0.15.50. On 2026-12-02 that pstack tree matched cursor/plugins main at `398a4386fc`. The pin is the pstack commit, not main.

@@ -1,8 +1,11 @@
 {
   "upstreamUrl": "https://github.com/cursor/plugins/tree/main/pstack",
-  "upstreamVersion": "0.15.48",
-  "upstreamCommit": "41e4009",
-  "mirroredAt": "2026-11-25",
+  "upstreamVersion": "0.15.50",
+  "upstreamCommit": "eb55343ae3a4756eb49fee9367d1e870992414b4",
+  "mirroredAt": "2026-12-03",
+  "matchedMainCommit": "398a4386fc",
+  "matchedMainOn": "2026-12-02",
+  "pin": "The pin is pstack commit eb55343ae3a4756eb49fee9367d1e870992414b4, not GitHub main. On 2026-12-02 that pstack tree matched cursor/plugins main at 398a4386fc. main moves for other plugins.",
   "license": "MIT",
   "licenseHolder": "Lauren Tan",
   "adaptations": "Devin-native packaging, zero-dependency watch-pr Node port, Windows wrappers, profile-based model routing"
