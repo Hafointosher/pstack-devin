@@ -1,7 +1,7 @@
 ---
 name: poteto-agent
 description: Delegate subagent for code-writing and helper tasks spawned during a `/pstack-devin:poteto-mode` run.
-model: claude-opus-5-5-xhigh-fast
+model: swe-2-1-max
 ---
 
 
