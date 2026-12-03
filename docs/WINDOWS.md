@@ -30,3 +30,32 @@
 | `linux_aarch64` | `lean-4.34.1-linux_aarch64.zip` |
 
 Windows lookup is `LEAN_SYSROOT`, then `lean` and `lake` on `PATH`. A missing Lean v4.34.1 exits 2 with the pin or toolchain message, prints no stack trace, and writes no chart or output directory.
+
+## Three-OS checklist
+
+Measured on this Windows machine on 2026-12-03. Node v26.14.0. Python 3.15.2. Java, Lean, elan, and mise were not on `PATH`. `LEAN_SYSROOT`, `JAVA`, and `TLA2TOOLS` were unset. `where.exe` found no `lean`, `lake`, `java`, `mise`, or `elan`.
+
+A Windows box is filled only from a command run on this machine, or from a fact already written on `origin/master` at `873c486`. Linux and macOS list the same checks and stay unchecked. The helper-smoke and watch-pr wall-clock seconds are the baseline. No earlier audit saved those seconds.
+
+| Check | Windows | Linux | macOS |
+|---|---|---|---|
+| Helper smoke, `python tests/test_helpers.py` | [x] exit 0. 25 passed, 0 failed. Wall clock 2.052 s | [ ] not measured | [ ] not measured |
+| watch-pr, `node --disable-warning=ExperimentalWarning --test` on `cli.test.ts`, `github.test.ts`, and `policy.test.ts` | [x] exit 0. 54 tests, 53 pass, 0 fail, 1 skipped. Wall clock 1.022 s. Node `duration_ms` 235.5428 | [ ] not measured | [ ] not measured |
+| `statechart.ts` on one `.lean` file while Lean is absent | [x] exit 2. Toolchain message on stderr. Stdout empty. No stack trace. No chart and no output directory | [ ] not measured | [ ] not measured |
+| Bash present | [x] `C:\Program Files\Git\bin\bash.exe` exists. GNU bash 5.3.20(1)-release (x86_64-pc-cygwin) | [ ] not measured | [ ] not measured |
+| Agent shell when bash is on the machine | [x] Recorded fact, not a new measurement. The agent shell is Git Bash. Agent commands stay bash. PowerShell and `.cmd` are manual-paste alternatives | [ ] not measured | [ ] not measured |
+| Plugin cache | [x] Windows path is `%APPDATA%\devin\cli\plugins_cache`. The directory exists. This run did not install the plugin and did not create the directory | [ ] not measured | [ ] not measured |
+| Lean mise fallback | [x] No Windows platform key. This port adds no mise asset. The matrix above is the recorded fact | [ ] not measured | [ ] not measured |
+| `python tools/validate_repo.py` | [x] exit 0. skills=59, principles=24, playbooks=22, agents=8. errors=0, warnings=0, files-with-host-leftovers=0 | [ ] not measured | [ ] not measured |
+
+### Windows command log
+
+`python tests/test_helpers.py` exited 0 in 2.052 s. The last line was `25 passed, 0 failed`.
+
+`node --disable-warning=ExperimentalWarning --test skills/poteto-mode/scripts/watch-pr/cli.test.ts skills/poteto-mode/scripts/watch-pr/github.test.ts skills/poteto-mode/scripts/watch-pr/policy.test.ts` exited 0 in 1.022 s. The reporter printed `tests 54`, `pass 53`, `fail 0`, `skipped 1`. The skip text is `POSIX shell shim; gh on Windows is gh.exe, parsing covered by in-process tests`. Node printed `duration_ms 235.5428`.
+
+`node --disable-warning=ExperimentalWarning skills/statechart/scripts/statechart.ts skills/statechart/scripts/test/lean-corpus/Clean/Clean.lean main --out %TEMP%\pstack-os-checklist-lean-out` exited 2 in 1.016 s. Stderr was `Cannot find Lean v4.34.1.` and `Install elan (https://github.com/leanprover/elan) or set LEAN_SYSROOT.` Stdout was empty. `%TEMP%\pstack-os-checklist-lean-out` was not created. `skills/statechart/scripts/test/lean-corpus/Clean/main-proof` was not created.
+
+`C:\Program Files\Git\bin\bash.exe --version` exited 0 and printed `GNU bash, version 5.3.20(1)-release (x86_64-pc-cygwin)`. `Get-Command bash` also resolves `bash.exe` under WindowsApps. That PATH entry is a different file. This run did not measure Devin's exec shell again.
+
+`Test-Path` of `%APPDATA%\devin\cli\plugins_cache` was true, and the item is a directory.
