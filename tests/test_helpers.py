@@ -80,11 +80,17 @@ r = run(NODE + ["--test",
     str(REPO/"skills/poteto-mode/scripts/watch-pr/policy.test.ts")])
 import re as _re
 out = _re.sub(r"\x1b\[[0-9;]*m", "", r.stdout + r.stderr)
+testm = _re.search(r"tests (\d+)$", out, _re.M)
 passm = _re.search(r"pass (\d+)$", out, _re.M)
 failm = _re.search(r"fail (\d+)$", out, _re.M)
+skipm = _re.search(r"skipped (\d+)$", out, _re.M)
+ntests = int(testm.group(1)) if testm else 0
 npass = int(passm.group(1)) if passm else 0
 nfail = int(failm.group(1)) if failm else -1
-check("watch-pr node:test suite 53 pass 0 fail", npass == 53 and nfail == 0, f"pass={npass} fail={nfail}")
+nskipped = int(skipm.group(1)) if skipm else -1
+expected_pass = 53 if sys.platform == "win32" else 54
+expected_skipped = 1 if sys.platform == "win32" else 0
+check("watch-pr node:test suite platform pass/skip counts", ntests == 54 and npass == expected_pass and nfail == 0 and nskipped == expected_skipped, f"tests={ntests} pass={npass} fail={nfail} skipped={nskipped}")
 
 # --- statechart usage ---
 r = run(NODE + [str(REPO/"skills/statechart/scripts/statechart.ts")])
