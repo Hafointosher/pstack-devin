@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Windows smoke tests for pstack-devin helpers. Runs real commands, asserts real behavior."""
-import json, os, subprocess, sys, tempfile
+import ast, json, os, subprocess, sys, tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -91,6 +91,47 @@ nskipped = int(skipm.group(1)) if skipm else -1
 expected_pass = 53 if sys.platform == "win32" else 54
 expected_skipped = 1 if sys.platform == "win32" else 0
 check("watch-pr node:test suite platform pass/skip counts", ntests == 54 and npass == expected_pass and nfail == 0 and nskipped == expected_skipped, f"tests={ntests} pass={npass} fail={nfail} skipped={nskipped}")
+
+# --- validate_repo host-leftover regexes ---
+validator_source = (REPO/"tools/validate_repo.py").read_text(encoding="utf-8")
+validator_tree = ast.parse(validator_source)
+host_patterns = None
+for node in validator_tree.body:
+    if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "patterns" for t in node.targets):
+        host_patterns = ast.literal_eval(node.value)
+        break
+check("validator host-leftover patterns assignment", isinstance(host_patterns, list) and all(isinstance(p, str) for p in host_patterns))
+if isinstance(host_patterns, list) and all(isinstance(p, str) for p in host_patterns):
+    check("validator host-leftover patterns no control chars", not any(any(ord(c) < 32 or ord(c) == 127 for c in p) for p in host_patterns))
+    host_res = [_re.compile(p) for p in host_patterns]
+    def matches_any(s): return any(p.search(s) for p in host_res)
+    check("validator /loop word boundary", matches_any("/loop") and not matches_any("/loophole"))
+    check("validator bun word boundary", matches_any("Bun") and matches_any("bun") and not matches_any("Bunny") and not matches_any("bunny"))
+    check("validator mise word boundary", matches_any("mise") and not matches_any("premise"))
+    check("validator mdc suffix boundary", matches_any("notes.mdc") and not matches_any("notes.mdcx"))
+
+with tempfile.TemporaryDirectory() as td:
+    fixture = Path(td)
+    (fixture/"tools").mkdir()
+    (fixture/"skills/statechart").mkdir(parents=True)
+    (fixture/"skills/other").mkdir(parents=True)
+    (fixture/"tools/validate_repo.py").write_bytes((REPO/"tools/validate_repo.py").read_bytes())
+    statechart_text = (
+        "Bun 1.1.5 or later, or Deno 2.0 or later.\n"
+        "A pinned `mise` `http:lean` install for `v4.34.1` is intentional.\n"
+    )
+    (fixture/"skills/statechart/SKILL.md").write_text(statechart_text, encoding="utf-8")
+    (fixture/"skills/other/SKILL.md").write_text("Bun as an ordinary mention.\nmise as an ordinary mention.\n", encoding="utf-8")
+    r = run([sys.executable, str(fixture/"tools/validate_repo.py")])
+    out = r.stdout + r.stderr
+    check("validator fixture scan reaches leftover report", "files-with-host-leftovers=" in out, out[-200:])
+    check("validator triaged statechart lines ignored", "LEFTOVER: skills/statechart/SKILL.md" not in out)
+    check("validator untriaged skill lines count", "LEFTOVER: skills/other/SKILL.md" in out and "files-with-host-leftovers=1" in out, out[-200:])
+    (fixture/"skills/statechart/SKILL.md").write_text(statechart_text + "Bun and mise on unrelated lines.\n", encoding="utf-8")
+    r2 = run([sys.executable, str(fixture/"tools/validate_repo.py")])
+    out2 = r2.stdout + r2.stderr
+    statechart_hits = next((line for line in out2.splitlines() if line.startswith("LEFTOVER: skills/statechart/SKILL.md")), "")
+    check("validator untriaged statechart lines count", r"\bBun\b" in statechart_hits and r"\bmise\b" in statechart_hits, statechart_hits)
 
 # --- statechart usage ---
 r = run(NODE + [str(REPO/"skills/statechart/scripts/statechart.ts")])
